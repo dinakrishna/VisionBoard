@@ -233,27 +233,32 @@ def mode_pose(frame, pose_model, state):
 
         def pt(idx): return (lm[idx].x * w, lm[idx].y * h)
 
-        # Right arm curl angle
+        # Arm curl angles (calculating both sides)
         r_shoulder = pt(mp_pose.PoseLandmark.RIGHT_SHOULDER)
         r_elbow    = pt(mp_pose.PoseLandmark.RIGHT_ELBOW)
         r_wrist    = pt(mp_pose.PoseLandmark.RIGHT_WRIST)
-        arm_angle  = angle_between(r_shoulder, r_elbow, r_wrist)
+        r_angle    = angle_between(r_shoulder, r_elbow, r_wrist)
 
-        # Rep counter (bicep curl logic)
-        if arm_angle > 155:
+        l_shoulder = pt(mp_pose.PoseLandmark.LEFT_SHOULDER)
+        l_elbow    = pt(mp_pose.PoseLandmark.LEFT_ELBOW)
+        l_wrist    = pt(mp_pose.PoseLandmark.LEFT_WRIST)
+        l_angle    = angle_between(l_shoulder, l_elbow, l_wrist)
+
+        # Rep counter logic: triggers if either arm goes "down" then "up"
+        if r_angle > 155 or l_angle > 155:
             state["stage"] = "down"
-        if arm_angle < 40 and state["stage"] == "down":
+        if (r_angle < 40 or l_angle < 40) and state["stage"] == "down":
             state["stage"] = "up"
             state["reps"] += 1
 
-        # Shoulder alignment
-        l_shoulder = pt(mp_pose.PoseLandmark.LEFT_SHOULDER)
         tilt_px    = abs(r_shoulder[1] - l_shoulder[1])
         posture    = "Good posture" if tilt_px < 20 else "Straighten shoulders"
 
-        # Draw angle on elbow
-        ex, ey = int(r_elbow[0]), int(r_elbow[1])
-        label(frame, f"{arm_angle:.0f}deg", (ex - 30, ey - 10), AMBER, scale=0.55)
+        # Draw angles on both elbows for visual feedback
+        rex, rey = int(r_elbow[0]), int(r_elbow[1])
+        lex, ley = int(l_elbow[0]), int(l_elbow[1])
+        label(frame, f"{r_angle:.0f}deg", (rex - 30, rey - 10), AMBER, scale=0.55)
+        label(frame, f"{l_angle:.0f}deg", (lex - 30, ley - 10), AMBER, scale=0.55)
 
         # Info panel
         cv2.rectangle(frame, (0, h - 80), (260, h), BLACK, -1)
@@ -261,6 +266,92 @@ def mode_pose(frame, pose_model, state):
         label(frame, posture, (10, h - 20), GREEN if "Good" in posture else CORAL, scale=0.55)
 
     label(frame, "Mode 4 - Pose & Rep Counter  (Press R to reset)", (10, 30), AMBER)
+    return frame
+
+# ── Mode 7: Workout Pro (Large Display) ──────────────────────────────────────
+def mode_workout_pro(frame, pose_model, state):
+    h, w = frame.shape[:2]
+    rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+    result = pose_model.process(rgb)
+
+    if "reps" not in state:
+        state["reps"] = 0
+        state["stage"] = None
+
+    if result.pose_landmarks:
+        mp_drawing.draw_landmarks(
+            frame, result.pose_landmarks, mp_pose.POSE_CONNECTIONS,
+            mp_drawing.DrawingSpec(color=AMBER, thickness=2, circle_radius=4),
+            mp_drawing.DrawingSpec(color=WHITE, thickness=2)
+        )
+        lm = result.pose_landmarks.landmark
+        def pt(idx): return (lm[idx].x * w, lm[idx].y * h)
+
+        # Landmark Points
+        r_hip      = pt(mp_pose.PoseLandmark.RIGHT_HIP)
+        r_shoulder = pt(mp_pose.PoseLandmark.RIGHT_SHOULDER)
+        r_elbow    = pt(mp_pose.PoseLandmark.RIGHT_ELBOW)
+        r_wrist    = pt(mp_pose.PoseLandmark.RIGHT_WRIST)
+        r_index    = pt(mp_pose.PoseLandmark.RIGHT_INDEX)
+        
+        l_hip      = pt(mp_pose.PoseLandmark.LEFT_HIP)
+        l_shoulder = pt(mp_pose.PoseLandmark.LEFT_SHOULDER)
+        l_elbow    = pt(mp_pose.PoseLandmark.LEFT_ELBOW)
+        l_wrist    = pt(mp_pose.PoseLandmark.LEFT_WRIST)
+        l_index    = pt(mp_pose.PoseLandmark.LEFT_INDEX)
+
+        # Calculate Angles
+        # Elbow Angles
+        r_elbow_ang = angle_between(r_shoulder, r_elbow, r_wrist)
+        l_elbow_ang = angle_between(l_shoulder, l_elbow, l_wrist)
+        # Arm/Shoulder Angles
+        r_arm_ang   = angle_between(r_hip, r_shoulder, r_elbow)
+        l_arm_ang   = angle_between(l_hip, l_shoulder, l_elbow)
+        # Wrist Angles
+        r_wrist_ang = angle_between(r_elbow, r_wrist, r_index)
+        l_wrist_ang = angle_between(l_elbow, l_wrist, l_index)
+
+        # Rep counter logic
+        if r_elbow_ang > 155 or l_elbow_ang > 155:
+            state["stage"] = "DOWN"
+        if (r_elbow_ang < 40 or l_elbow_ang < 40) and state["stage"] == "DOWN":
+            state["stage"] = "UP"
+            state["reps"] += 1
+
+        # Draw angles on joints (Original small style)
+        label(frame, f"{r_elbow_ang:.0f}", (int(r_elbow[0]), int(r_elbow[1])), WHITE, scale=0.5)
+        label(frame, f"{l_elbow_ang:.0f}", (int(l_elbow[0]), int(l_elbow[1])), WHITE, scale=0.5)
+        label(frame, f"{r_arm_ang:.0f}", (int(r_shoulder[0]), int(r_shoulder[1])), AMBER, scale=0.5)
+        label(frame, f"{l_arm_ang:.0f}", (int(l_shoulder[0]), int(l_shoulder[1])), AMBER, scale=0.5)
+        label(frame, f"{r_wrist_ang:.0f}", (int(r_wrist[0]), int(r_wrist[1])), PURPLE, scale=0.5)
+        label(frame, f"{l_wrist_ang:.0f}", (int(l_wrist[0]), int(l_wrist[1])), PURPLE, scale=0.5)
+
+        # ── LARGE RIGHT-SIDE HUD ──
+        panel_w = 320
+        cv2.rectangle(frame, (w - panel_w, 0), (w, h), BLACK, -1)
+        cv2.line(frame, (w - panel_w, 0), (w - panel_w, h), GREY, 2)
+
+        # Big Rep Counter
+        label(frame, "REPS", (w - panel_w + 20, 60), GREY, scale=1.0, thickness=2)
+        label(frame, str(state['reps']), (w - panel_w + 20, 150), GREEN, scale=4.0, thickness=8)
+        
+        # Stage
+        label(frame, f"STAGE: {state['stage'] or '-'}", (w - panel_w + 20, 210), AMBER, scale=1.2, thickness=3)
+
+        # Big Angle Readouts (Swapped l/r variables to match physical sides in mirrored view)
+        label(frame, "ARM L/R:", (w - panel_w + 20, 290), WHITE, scale=0.8, thickness=2)
+        ang_str = f"{r_arm_ang:>3.0f} | {l_arm_ang:<3.0f}"
+        label(frame, ang_str, (w - panel_w + 20, 350), AMBER, scale=1.4, thickness=4)
+
+        label(frame, "ELBOW L/R:", (w - panel_w + 20, 430), WHITE, scale=0.8, thickness=2)
+        elb_str = f"{r_elbow_ang:>3.0f} | {l_elbow_ang:<3.0f}"
+        label(frame, elb_str, (w - panel_w + 20, 490), GREEN, scale=1.4, thickness=4)
+
+        label(frame, "WRIST L/R:", (w - panel_w + 20, 570), WHITE, scale=0.8, thickness=2)
+        wri_str = f"{r_wrist_ang:>3.0f} | {l_wrist_ang:<3.0f}"
+        label(frame, wri_str, (w - panel_w + 20, 630), PURPLE, scale=1.4, thickness=4)
+
+    label(frame, "Mode 7 - Workout Pro", (10, 30), AMBER)
     return frame
 
 # ── Mode 5: Emotion Detection ─────────────────────────────────────────────────
@@ -368,7 +459,7 @@ def main():
     pose_model  = mp_pose.Pose(min_detection_confidence=0.5)
 
     mode          = 1
-    mode_names    = {1: "Hand", 2: "Face Mesh", 3: "Eyes", 4: "Pose", 5: "Emotion", 6: "All"}
+    mode_names    = {1: "Hand", 2: "Face Mesh", 3: "Eyes", 4: "Pose", 5: "Emotion", 6: "All", 7: "Workout Pro"}
     eye_state     = {}
     pose_state    = {}
     fps_time      = time.time()
@@ -382,6 +473,7 @@ def main():
     print("  4  Pose & rep counter")
     print("  5  Emotion detection")
     print("  6  All at once")
+    print("  7  Workout Pro (Big display)")
     print("  R  Reset rep counter (mode 4)")
     print("  Q  Quit\n")
 
@@ -410,18 +502,20 @@ def main():
             frame = mode_emotion(frame, face_model)
         elif mode == 6:
             frame = mode_all(frame, hands_model, face_model, pose_model)
+        elif mode == 7:
+            frame = mode_workout_pro(frame, pose_model, pose_state)
 
         # HUD
         h = frame.shape[0]
         label(frame, f"FPS: {fps:.0f}", (frame.shape[1] - 90, 30), GREY, scale=0.55)
-        label(frame, "1-6: mode  Q: quit", (10, h - 10), GREY, scale=0.45)
+        label(frame, "1-7: mode  Q: quit", (10, h - 10), GREY, scale=0.45)
 
         cv2.imshow("VisionBoard", frame)
 
         key = cv2.waitKey(1) & 0xFF
         if key == ord('q') or key == ord('Q'):
             break
-        elif key in [ord('1'), ord('2'), ord('3'), ord('4'), ord('5'), ord('6')]:
+        elif key in [ord('1'), ord('2'), ord('3'), ord('4'), ord('5'), ord('6'), ord('7')]:
             mode = int(chr(key))
             eye_state  = {}    # reset stateful modes
             print(f"  Switched to mode {mode}: {mode_names[mode]}")

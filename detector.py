@@ -327,29 +327,29 @@ def mode_workout_pro(frame, pose_model, state):
         label(frame, f"{l_wrist_ang:.0f}", (int(l_wrist[0]), int(l_wrist[1])), PURPLE, scale=0.5)
 
         # ── LARGE RIGHT-SIDE HUD ──
-        panel_w = 320
+        panel_w = 280
         cv2.rectangle(frame, (w - panel_w, 0), (w, h), BLACK, -1)
         cv2.line(frame, (w - panel_w, 0), (w - panel_w, h), GREY, 2)
 
         # Big Rep Counter
-        label(frame, "REPS", (w - panel_w + 20, 60), GREY, scale=1.0, thickness=2)
-        label(frame, str(state['reps']), (w - panel_w + 20, 150), GREEN, scale=4.0, thickness=8)
+        label(frame, "REPS", (w - panel_w + 15, 60), GREY, scale=1.0, thickness=2)
+        label(frame, str(state['reps']), (w - panel_w + 15, 150), GREEN, scale=4.0, thickness=8)
         
         # Stage
-        label(frame, f"STAGE: {state['stage'] or '-'}", (w - panel_w + 20, 210), AMBER, scale=1.2, thickness=3)
+        label(frame, f"STAGE: {state['stage'] or '-'}", (w - panel_w + 15, 210), AMBER, scale=1.2, thickness=3)
 
         # Big Angle Readouts (Swapped l/r variables to match physical sides in mirrored view)
-        label(frame, "ARM L/R:", (w - panel_w + 20, 290), WHITE, scale=0.8, thickness=2)
+        label(frame, "ARM L/R:", (w - panel_w + 15, 290), WHITE, scale=0.8, thickness=2)
         ang_str = f"{r_arm_ang:>3.0f} | {l_arm_ang:<3.0f}"
-        label(frame, ang_str, (w - panel_w + 20, 350), AMBER, scale=1.4, thickness=4)
+        label(frame, ang_str, (w - panel_w + 15, 350), AMBER, scale=1.4, thickness=4)
 
-        label(frame, "ELBOW L/R:", (w - panel_w + 20, 430), WHITE, scale=0.8, thickness=2)
+        label(frame, "ELBOW L/R:", (w - panel_w + 15, 430), WHITE, scale=0.8, thickness=2)
         elb_str = f"{r_elbow_ang:>3.0f} | {l_elbow_ang:<3.0f}"
-        label(frame, elb_str, (w - panel_w + 20, 490), GREEN, scale=1.4, thickness=4)
+        label(frame, elb_str, (w - panel_w + 15, 490), GREEN, scale=1.4, thickness=4)
 
-        label(frame, "WRIST L/R:", (w - panel_w + 20, 570), WHITE, scale=0.8, thickness=2)
+        label(frame, "WRIST L/R:", (w - panel_w + 15, 570), WHITE, scale=0.8, thickness=2)
         wri_str = f"{r_wrist_ang:>3.0f} | {l_wrist_ang:<3.0f}"
-        label(frame, wri_str, (w - panel_w + 20, 630), PURPLE, scale=1.4, thickness=4)
+        label(frame, wri_str, (w - panel_w + 15, 630), PURPLE, scale=1.4, thickness=4)
 
     label(frame, "Mode 7 - Workout Pro", (10, 30), AMBER)
     return frame
@@ -407,40 +407,194 @@ def mode_neck_rehab(frame, pose_model, state):
         label(frame, f"Neck: {abs(lat_angle):.0f}", (int(nose[0]), int(nose[1]-20)), AMBER, scale=0.6)
 
         # ── LARGE RIGHT-SIDE HUD ──
-        panel_w = 340
+        panel_w = 280
         cv2.rectangle(frame, (w - panel_w, 0), (w, h), BLACK, -1)
         cv2.line(frame, (w - panel_w, 0), (w - panel_w, h), GREY, 2)
 
         # Horizontal Reps (The 1 Left + 1 Right logic)
-        label(frame, "HORIZONTAL (L+R)", (w - panel_w + 20, 60), GREY, scale=0.7)
-        label(frame, str(state['h_reps']), (w - panel_w + 20, 150), GREEN, scale=4.0, thickness=8)
+        label(frame, "HORIZONTAL (L+R)", (w - panel_w + 15, 60), GREY, scale=0.7)
+        label(frame, str(state['h_reps']), (w - panel_w + 15, 150), GREEN, scale=4.0, thickness=8)
         
         # Progress indicators for sides
         l_col = GREEN if "LEFT" in state["h_visited"] else GREY
         r_col = GREEN if "RIGHT" in state["h_visited"] else GREY
-        label(frame, "L", (w - 100, 100), l_col, scale=1.5, thickness=4)
-        label(frame, "R", (w - 60, 100), r_col, scale=1.5, thickness=4)
+        label(frame, "L", (w - 85, 100), l_col, scale=1.5, thickness=4)
+        label(frame, "R", (w - 45, 100), r_col, scale=1.5, thickness=4)
 
         # Vertical Reps
-        label(frame, "VERTICAL (UP/DN)", (w - panel_w + 20, 230), GREY, scale=0.7)
-        label(frame, str(state['v_reps']), (w - panel_w + 20, 320), AMBER, scale=3.0, thickness=6)
+        label(frame, "VERTICAL (UP/DN)", (w - panel_w + 15, 230), GREY, scale=0.7)
+        label(frame, str(state['v_reps']), (w - panel_w + 15, 320), AMBER, scale=3.0, thickness=6)
 
         # Live Angles
-        label(frame, "NECK ANGLES", (w - panel_w + 20, 420), WHITE, scale=0.8, thickness=2)
+        label(frame, "NECK ANGLES", (w - panel_w + 15, 420), WHITE, scale=0.8, thickness=2)
         
         # Lateral
         lat_str = "LEFT" if lat_angle > 5 else "RIGHT" if lat_angle < -5 else "CENTER"
-        label(frame, f"SIDE: {abs(lat_angle):.0f} {lat_str}", (w - panel_w + 20, 480), GREEN, scale=1.0, thickness=2)
+        label(frame, f"SIDE: {abs(lat_angle):.0f} {lat_str}", (w - panel_w + 15, 480), GREEN, scale=1.0, thickness=2)
         
         # Vertical
         v_status = "UP" if vert_angle > 35 else "DOWN" if vert_angle < 15 else "MID"
-        label(frame, f"PITCH: {v_status}", (w - panel_w + 20, 540), AMBER, scale=1.0, thickness=2)
+        label(frame, f"PITCH: {v_status}", (w - panel_w + 15, 540), AMBER, scale=1.0, thickness=2)
 
         # Safety Warning
         if abs(lat_angle) > 40:
-            label(frame, "MAX RANGE REACHED", (w - panel_w + 20, 650), CORAL, scale=0.8, thickness=2)
+            label(frame, "MAX RANGE REACHED", (w - panel_w + 15, 650), CORAL, scale=0.8, thickness=2)
 
     label(frame, "Mode 8 - Neck Rehab", (10, 30), GREEN)
+    return frame
+
+# ── Mode 9: ArmGame (Target Matching) ────────────────────────────────────────
+def mode_arm_game(frame, pose_model, hands_model, state):
+    h, w = frame.shape[:2]
+    rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+    res_pose = pose_model.process(rgb)
+    res_hands = hands_model.process(rgb)
+
+    if "targets" not in state:
+        state.update({
+            "targets": None, "success_count": 0, "is_matching": False,
+            "active_side": "RIGHT", "gesture_time": 0, "detected_hand": ""
+        })
+
+    # --- Gesture Detection for Auto-Set ---
+    hand_open = False
+    detected_side = ""
+    if res_hands.multi_hand_landmarks and res_hands.multi_handedness:
+        for hand_lm, handedness in zip(res_hands.multi_hand_landmarks, res_hands.multi_handedness):
+            # Mirrored handedness: MP "Left" is Physical Right
+            mp_label = handedness.classification[0].label
+            phys_side = "RIGHT" if mp_label == "Left" else "LEFT"
+            
+            lm = hand_lm.landmark
+            # Robust open palm check: all tips extended further from wrist than MCPs
+            wrist = np.array([lm[0].x, lm[0].y])
+            is_open = True
+            for tip, mcp in [(4,2), (8,6), (12,10), (16,14), (20,18)]:
+                if np.linalg.norm(np.array([lm[tip].x, lm[tip].y]) - wrist) < \
+                   np.linalg.norm(np.array([lm[mcp].x, lm[mcp].y]) - wrist):
+                    is_open = False
+                    break
+            if is_open:
+                hand_open = True
+                detected_side = phys_side
+                break
+
+    if hand_open:
+        state["gesture_time"] += 1/15 # Approx increment based on FPS
+        if state["gesture_time"] >= 2.0: # 2 second hold
+            state["trigger_set"] = True
+            state["gesture_time"] = 0
+    else:
+        state["gesture_time"] = 0
+    state["detected_hand"] = detected_side if hand_open else ""
+
+    if res_pose.pose_landmarks:
+        # Draw full pose landmarks, similar to Mode 7
+        mp_drawing.draw_landmarks(
+            frame, res_pose.pose_landmarks, mp_pose.POSE_CONNECTIONS,
+            mp_drawing.DrawingSpec(color=AMBER, thickness=2, circle_radius=4),
+            mp_drawing.DrawingSpec(color=WHITE, thickness=2)
+        )
+
+        lm = res_pose.pose_landmarks.landmark
+        def pt(idx): return (lm[idx].x * w, lm[idx].y * h)
+
+        # Select side landmarks (considering mirror: Physical Right is MediaPipe Left)
+        if state["active_side"] == "RIGHT":
+            hip, sh, elb, wri, idx = pt(23), pt(11), pt(13), pt(15), pt(19)
+            o_hip, o_sh, o_elb, o_wri, o_idx = pt(24), pt(12), pt(14), pt(16), pt(20)
+        else:
+            hip, sh, elb, wri, idx = pt(24), pt(12), pt(14), pt(16), pt(20)
+            o_hip, o_sh, o_elb, o_wri, o_idx = pt(23), pt(11), pt(13), pt(15), pt(19)
+
+        # Current Angles
+        cur_arm   = angle_between(hip, sh, elb)
+        cur_elbow = angle_between(sh, elb, wri)
+        cur_wrist = angle_between(elb, wri, idx)
+
+        # Logic for "Set" via gesture or key
+        if state.get("trigger_set"):
+            state["targets"] = (cur_arm, cur_elbow, cur_wrist)
+            state["trigger_set"] = False
+            # Visual flash
+            cv2.rectangle(frame, (0,0), (w,h), GREEN, 20)
+        
+        # Calculate other side for visual feedback labels
+        o_cur_arm   = angle_between(o_hip, o_sh, o_elb)
+        o_cur_elbow = angle_between(o_sh, o_elb, o_wri)
+        o_cur_wrist = angle_between(o_elb, o_wri, o_idx)
+
+        # Match Logic
+        matched = False
+        if state["targets"]:
+            t_arm, t_elb, t_wri = state["targets"]
+            # 8-degree tolerance for success
+            tol = 8
+            arm_ok = abs(cur_arm - t_arm) < tol
+            elb_ok = abs(cur_elbow - t_elb) < tol
+            wri_ok = abs(cur_wrist - t_wri) < tol
+            
+            if arm_ok and elb_ok and wri_ok:
+                matched = True
+                if not state["is_matching"]:
+                    state["success_count"] += 1
+                    state["is_matching"] = True
+            else:
+                state["is_matching"] = False
+
+        # Visuals on joints
+        for p, ang, col in [
+            (sh, cur_arm, AMBER), (elb, cur_elbow, GREEN), (wri, cur_wrist, PURPLE),
+            (o_sh, o_cur_arm, AMBER), (o_elb, o_cur_elbow, GREEN), (o_wri, o_cur_wrist, PURPLE)
+        ]:
+            label(frame, f"{ang:.0f}", (int(p[0]), int(p[1])), col, scale=0.5)
+
+        # ── LARGE RIGHT-SIDE HUD ──
+        panel_w = 280 # Adjusted width
+        cv2.rectangle(frame, (w - panel_w, 0), (w, h), BLACK, -1)
+        cv2.line(frame, (w - panel_w, 0), (w - panel_w, h), GREY, 2)
+
+        # Success Counter
+        label(frame, f"ARM: {state['active_side']}", (w - panel_w + 15, 40), AMBER, scale=0.7)
+        label(frame, "SUCCESSES", (w - panel_w + 15, 80), GREY, scale=0.6)
+        label(frame, str(state['success_count']), (w - panel_w + 15, 160), GREEN if matched else WHITE, scale=3.5, thickness=7)
+        
+        if matched:
+            cv2.rectangle(frame, (w - panel_w + 10, 10), (w - 10, h - 10), GREEN, 3)
+            label(frame, "GOAL REACHED!", (w - panel_w + 15, 210), GREEN, scale=0.9, thickness=2)
+
+        # Calibration Progress Bar
+        if state["gesture_time"] > 0:
+            prog_w = int((state["gesture_time"] / 2.0) * (panel_w - 40))
+            cv2.rectangle(frame, (w - panel_w + 20, 230), (w - 20, 245), GREY, 1)
+            cv2.rectangle(frame, (w - panel_w + 20, 230), (w - panel_w + 20 + prog_w, 245), GREEN, -1)
+            label(frame, f"SETTING ({state['detected_hand']})...", (w - panel_w + 20, 225), GREEN, scale=0.4)
+
+        # Instructions
+        if not state["targets"]:
+            label(frame, "HOLD OPEN PALM", (w - panel_w + 15, 210), AMBER, scale=0.7, thickness=2)
+            label(frame, "TO SET TARGETS", (w - panel_w + 15, 240), AMBER, scale=0.7, thickness=2)
+        
+        # Angle Comparison Readouts
+        y_off = 310
+        for name, cur, target, col in [
+            ("ARM", cur_arm, state["targets"][0] if state["targets"] else 0, AMBER),
+            ("ELBOW", cur_elbow, state["targets"][1] if state["targets"] else 0, GREEN),
+            ("WRIST", cur_wrist, state["targets"][2] if state["targets"] else 0, PURPLE),
+        ]:
+            label(frame, f"{name}:", (w - panel_w + 15, y_off), WHITE, scale=0.7) # Adjusted offset
+            diff = abs(cur - target) if state["targets"] else 0
+            status_col = col if diff < 8 else GREY
+            
+            # Show Current | Target
+            t_str = f"{target:.0f}" if state["targets"] else "--"
+            val_str = f"{cur:>3.0f} / {t_str}"
+            label(frame, val_str, (w - panel_w + 15, y_off + 50), status_col, scale=1.2, thickness=3) # Adjusted offset
+            y_off += 110
+
+        label(frame, "A: Swap Arm  R: Reset", (w - panel_w + 15, h - 25), GREY, scale=0.5)
+
+    label(frame, "Mode 9 - ArmGame (Rehab)", (10, 30), AMBER)
     return frame
 
 # ── Mode 5: Emotion Detection ─────────────────────────────────────────────────
@@ -548,7 +702,7 @@ def main():
     pose_model  = mp_pose.Pose(min_detection_confidence=0.5)
 
     mode          = 1
-    mode_names    = {1: "Hand", 2: "Face Mesh", 3: "Eyes", 4: "Pose", 5: "Emotion", 6: "All", 7: "Workout Pro", 8: "Neck Rehab"}
+    mode_names    = {1: "Hand", 2: "Face Mesh", 3: "Eyes", 4: "Pose", 5: "Emotion", 6: "All", 7: "Workout Pro", 8: "Neck Rehab", 9: "ArmGame"}
     eye_state     = {}
     pose_state    = {}
     fps_time      = time.time()
@@ -564,6 +718,8 @@ def main():
     print("  6  All at once")
     print("  7  Workout Pro (Big display)")
     print("  8  Neck Rehab (Surgery Recovery)")
+    print("  9  ArmGame (Target Matching)")
+    print("  A  Toggle Active Arm (Mode 9)")
     print("  R  Reset rep counter (mode 4)")
     print("  Q  Quit\n")
 
@@ -596,24 +752,36 @@ def main():
             frame = mode_workout_pro(frame, pose_model, pose_state)
         elif mode == 8:
             frame = mode_neck_rehab(frame, pose_model, pose_state)
+        elif mode == 9:
+            frame = mode_arm_game(frame, pose_model, hands_model, pose_state)
 
         # HUD
         h = frame.shape[0]
         label(frame, f"FPS: {fps:.0f}", (frame.shape[1] - 90, 30), GREY, scale=0.55)
-        label(frame, "1-8: mode  Q: quit", (10, h - 10), GREY, scale=0.45)
+        label(frame, "1-9: mode  Q: quit", (10, h - 10), GREY, scale=0.45)
 
         cv2.imshow("VisionBoard", frame)
 
         key = cv2.waitKey(1) & 0xFF
         if key == ord('q') or key == ord('Q'):
             break
-        elif key in [ord('1'), ord('2'), ord('3'), ord('4'), ord('5'), ord('6'), ord('7'), ord('8')]:
+        elif key in [ord('1'), ord('2'), ord('3'), ord('4'), ord('5'), ord('6'), ord('7'), ord('8'), ord('9')]:
             mode = int(chr(key))
             eye_state  = {}    # reset stateful modes
             print(f"  Switched to mode {mode}: {mode_names[mode]}")
         elif key == ord('r') or key == ord('R'):
             pose_state = {}
             print("  Rep counter reset.")
+        elif key == ord('s') or key == ord('S'):
+            if mode == 9:
+                pose_state["trigger_set"] = True
+                print("  ArmGame: Targets captured!")
+        elif key == ord('a') or key == ord('A'):
+            if mode == 9:
+                current = pose_state.get("active_side", "RIGHT")
+                pose_state["active_side"] = "LEFT" if current == "RIGHT" else "RIGHT"
+                pose_state["targets"] = None # Clear targets when switching arms
+                print(f"  ArmGame: Active arm set to {pose_state['active_side']}")
 
     cap.release()
     cv2.destroyAllWindows()

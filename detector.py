@@ -354,6 +354,95 @@ def mode_workout_pro(frame, pose_model, state):
     label(frame, "Mode 7 - Workout Pro", (10, 30), AMBER)
     return frame
 
+# ── Mode 8: Neck Rehab ───────────────────────────────────────────────────────
+def mode_neck_rehab(frame, pose_model, state):
+    h, w = frame.shape[:2]
+    rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+    result = pose_model.process(rgb)
+
+    if "h_reps" not in state:
+        state.update({"h_reps": 0, "v_reps": 0, "h_visited": set(), "v_stage": None})
+
+    if result.pose_landmarks:
+        lm = result.pose_landmarks.landmark
+        def pt(idx): return (lm[idx].x * w, lm[idx].y * h)
+
+        nose = pt(mp_pose.PoseLandmark.NOSE)
+        l_sh = pt(mp_pose.PoseLandmark.LEFT_SHOULDER)
+        r_sh = pt(mp_pose.PoseLandmark.RIGHT_SHOULDER)
+
+        # Calculate Neck Reference Points
+        sh_mid = ((l_sh[0] + r_sh[0]) / 2, (l_sh[1] + r_sh[1]) / 2)
+        sh_width = abs(l_sh[0] - r_sh[0])
+
+        # 1. Lateral Angle (Side tilt)
+        # Angle between vertical line and head vector
+        head_vec = (nose[0] - sh_mid[0], nose[1] - sh_mid[1])
+        lat_angle = np.degrees(np.arctan2(head_vec[0], -head_vec[1]))
+
+        # 2. Vertical Displacement (Pitch)
+        # Normalized distance of nose from shoulder line
+        vert_diff = (sh_mid[1] - nose[1]) / (sh_width + 1e-6)
+        vert_angle = vert_diff * 100 # Relative scale
+
+        # --- Rep Logic ---
+        # Horizontal: 1 Left + 1 Right = 1 Rep
+        if lat_angle > 15: state["h_visited"].add("LEFT")
+        if lat_angle < -15: state["h_visited"].add("RIGHT")
+        if len(state["h_visited"]) == 2:
+            state["h_reps"] += 1
+            state["h_visited"] = set()
+
+        # Vertical: Up/Down
+        if vert_angle > 45: state["v_stage"] = "UP"
+        if vert_angle < 15 and state["v_stage"] == "UP":
+            state["v_reps"] += 1
+            state["v_stage"] = "DOWN"
+
+        # Visuals
+        cv2.line(frame, (int(sh_mid[0]), int(sh_mid[1])), (int(nose[0]), int(nose[1])), GREEN, 3)
+        cv2.circle(frame, (int(sh_mid[0]), int(sh_mid[1])), 5, WHITE, -1)
+        
+        # Labels on joints
+        label(frame, f"Neck: {abs(lat_angle):.0f}", (int(nose[0]), int(nose[1]-20)), AMBER, scale=0.6)
+
+        # ── LARGE RIGHT-SIDE HUD ──
+        panel_w = 340
+        cv2.rectangle(frame, (w - panel_w, 0), (w, h), BLACK, -1)
+        cv2.line(frame, (w - panel_w, 0), (w - panel_w, h), GREY, 2)
+
+        # Horizontal Reps (The 1 Left + 1 Right logic)
+        label(frame, "HORIZONTAL (L+R)", (w - panel_w + 20, 60), GREY, scale=0.7)
+        label(frame, str(state['h_reps']), (w - panel_w + 20, 150), GREEN, scale=4.0, thickness=8)
+        
+        # Progress indicators for sides
+        l_col = GREEN if "LEFT" in state["h_visited"] else GREY
+        r_col = GREEN if "RIGHT" in state["h_visited"] else GREY
+        label(frame, "L", (w - 100, 100), l_col, scale=1.5, thickness=4)
+        label(frame, "R", (w - 60, 100), r_col, scale=1.5, thickness=4)
+
+        # Vertical Reps
+        label(frame, "VERTICAL (UP/DN)", (w - panel_w + 20, 230), GREY, scale=0.7)
+        label(frame, str(state['v_reps']), (w - panel_w + 20, 320), AMBER, scale=3.0, thickness=6)
+
+        # Live Angles
+        label(frame, "NECK ANGLES", (w - panel_w + 20, 420), WHITE, scale=0.8, thickness=2)
+        
+        # Lateral
+        lat_str = "LEFT" if lat_angle > 5 else "RIGHT" if lat_angle < -5 else "CENTER"
+        label(frame, f"SIDE: {abs(lat_angle):.0f} {lat_str}", (w - panel_w + 20, 480), GREEN, scale=1.0, thickness=2)
+        
+        # Vertical
+        v_status = "UP" if vert_angle > 35 else "DOWN" if vert_angle < 15 else "MID"
+        label(frame, f"PITCH: {v_status}", (w - panel_w + 20, 540), AMBER, scale=1.0, thickness=2)
+
+        # Safety Warning
+        if abs(lat_angle) > 40:
+            label(frame, "MAX RANGE REACHED", (w - panel_w + 20, 650), CORAL, scale=0.8, thickness=2)
+
+    label(frame, "Mode 8 - Neck Rehab", (10, 30), GREEN)
+    return frame
+
 # ── Mode 5: Emotion Detection ─────────────────────────────────────────────────
 def mode_emotion(frame, face_model):
     h, w = frame.shape[:2]
@@ -459,7 +548,7 @@ def main():
     pose_model  = mp_pose.Pose(min_detection_confidence=0.5)
 
     mode          = 1
-    mode_names    = {1: "Hand", 2: "Face Mesh", 3: "Eyes", 4: "Pose", 5: "Emotion", 6: "All", 7: "Workout Pro"}
+    mode_names    = {1: "Hand", 2: "Face Mesh", 3: "Eyes", 4: "Pose", 5: "Emotion", 6: "All", 7: "Workout Pro", 8: "Neck Rehab"}
     eye_state     = {}
     pose_state    = {}
     fps_time      = time.time()
@@ -474,6 +563,7 @@ def main():
     print("  5  Emotion detection")
     print("  6  All at once")
     print("  7  Workout Pro (Big display)")
+    print("  8  Neck Rehab (Surgery Recovery)")
     print("  R  Reset rep counter (mode 4)")
     print("  Q  Quit\n")
 
@@ -504,18 +594,20 @@ def main():
             frame = mode_all(frame, hands_model, face_model, pose_model)
         elif mode == 7:
             frame = mode_workout_pro(frame, pose_model, pose_state)
+        elif mode == 8:
+            frame = mode_neck_rehab(frame, pose_model, pose_state)
 
         # HUD
         h = frame.shape[0]
         label(frame, f"FPS: {fps:.0f}", (frame.shape[1] - 90, 30), GREY, scale=0.55)
-        label(frame, "1-7: mode  Q: quit", (10, h - 10), GREY, scale=0.45)
+        label(frame, "1-8: mode  Q: quit", (10, h - 10), GREY, scale=0.45)
 
         cv2.imshow("VisionBoard", frame)
 
         key = cv2.waitKey(1) & 0xFF
         if key == ord('q') or key == ord('Q'):
             break
-        elif key in [ord('1'), ord('2'), ord('3'), ord('4'), ord('5'), ord('6'), ord('7')]:
+        elif key in [ord('1'), ord('2'), ord('3'), ord('4'), ord('5'), ord('6'), ord('7'), ord('8')]:
             mode = int(chr(key))
             eye_state  = {}    # reset stateful modes
             print(f"  Switched to mode {mode}: {mode_names[mode]}")
